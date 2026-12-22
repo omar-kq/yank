@@ -454,26 +454,27 @@ def _windows_unblock_running_exe(
     argv0: str | None = None,
     *,
     is_windows: bool | None = None,
+    python_executable: str | None = None,
+    force: bool = False,
 ) -> Iterator[None]:
-    """Temporarily rename a running Windows ``yank.exe`` so ``pip`` can replace it."""
+    """Ensure a running Windows ``yank.exe`` is unlocked before ``pip`` runs."""
     check_nt = (os.name == "nt") if is_windows is None else is_windows
     if not check_nt:
         yield
         return
 
     raw_argv0 = argv0 if argv0 is not None else (sys.argv[0] if sys.argv else "")
-    candidates: list[Path] = []
-    if raw_argv0:
-        p = Path(raw_argv0)
-        if p.name.lower() in ("yank", "yank.exe"):
-            candidates.append(p if p.suffix.lower() == ".exe" else p.with_suffix(".exe"))
-    if argv0 is None:
-        which_exe = shutil.which("yank")
-        if which_exe and Path(which_exe).name.lower() == "yank.exe":
-            candidates.append(Path(which_exe))
+    if not raw_argv0:
+        yield
+        return
 
-    target_exe = next((c for c in candidates if c.is_file()), None)
-    if target_exe is None:
+    p = Path(raw_argv0)
+    if p.name.lower() not in ("yank", "yank.exe"):
+        yield
+        return
+
+    target_exe = p if p.suffix.lower() == ".exe" else p.with_suffix(".exe")
+    if not target_exe.is_file():
         yield
         return
 
@@ -483,17 +484,20 @@ def _windows_unblock_running_exe(
     except OSError:
         pass
 
-    moved = False
     try:
         os.replace(target_exe, backup_exe)
-        moved = True
-    except OSError:
-        moved = False
+    except OSError as exc:
+        py_exe = python_executable or sys.executable
+        extra = " --force --yes" if force else " --yes"
+        raise UpdateError(
+            "Windows locks yank.exe while it is running. "
+            f'Upgrade safely with: "{py_exe}" -m yank update{extra}'
+        ) from exc
 
     try:
         yield
     finally:
-        if moved and backup_exe.exists():
+        if backup_exe.exists():
             if not target_exe.exists():
                 try:
                     os.replace(backup_exe, target_exe)
@@ -665,7 +669,7 @@ def perform_update(
             exec_cmd = (py_exe, "-m", "pip", "install", "--upgrade", str(wheel_path))
 
         try:
-            with _windows_unblock_running_exe():
+            with _windows_unblock_running_exe(python_executable=py_exe, force=force):
                 proc = runner(
                     list(exec_cmd),
                     capture_output=True,

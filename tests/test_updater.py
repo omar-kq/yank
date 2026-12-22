@@ -370,7 +370,11 @@ def test_perform_update_pipx_uv_editable_and_up_to_date() -> None:
     assert unverified_rel.wheel_sha256 is None
 
 
-def test_windows_exe_swap_renames_and_restores_on_failure(tmp_path: Path) -> None:
+def test_windows_exe_swap_renames_and_restores_on_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import os
+
     from yank.updater import _windows_unblock_running_exe
 
     fake_exe = tmp_path / "yank.exe"
@@ -392,4 +396,22 @@ def test_windows_exe_swap_renames_and_restores_on_failure(tmp_path: Path) -> Non
         fake_exe.write_bytes(b"new-exe")
     assert fake_exe.read_bytes() == b"new-exe"
     assert not (tmp_path / "yank.exe.old").exists()
+
+    # If OS locks yank.exe from renaming, fail cleanly before pip runs
+    monkeypatch.setattr(
+        os,
+        "replace",
+        lambda _s, _d: (_ for _ in ()).throw(PermissionError("locked")),
+    )
+    with (
+        pytest.raises(UpdateError, match="-m yank update"),
+        _windows_unblock_running_exe(
+            str(fake_exe),
+            is_windows=True,
+            python_executable="py.exe",
+            force=True,
+        ),
+    ):
+        raise AssertionError("should not yield when locked")
+
 
