@@ -1,0 +1,75 @@
+[build-system]
+requires = ["hatchling>=1.24.0,<2.0.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "devsweep"
+version = "0.1.0"
+description = "Modern Linux Developer Disk Cleaner, Archiver & System Bloat TUI/CLI"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "DevSweep Maintainers" }]
+keywords = ["linux", "tui", "textual", "disk-cleaner", "developer-tools", "archiver", "cli"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: System :: Filesystems",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "textual>=0.85.0,<2.0.0",
+    "rich>=13.9.0,<15.0.0",
+    "typer>=0.12.5,<1.0.0",
+    "psutil>=6.0.0,<7.0.0",
+    "send2trash>=1.8.3,<2.0.0",
+    "pathspec>=0.12.1,<1.0.0",
+    "tomli>=2.0.1,<3.0.0; python_version < '3.11'",
+    "tomli-w>=1.0.0,<2.0.0",
+]
+
+[project.optional-dependencies]
+zstd = ["zstandard>=0.23.0,<1.0.0"]
+dev = [
+    "pytest>=8.3.0,<9.0.0",
+    "pytest-asyncio>=0.24.0,<1.0.0",
+    "pytest-cov>=5.0.0,<7.0.0",
+    "ruff>=0.7.0,<1.0.0",
+    "mypy>=1.12.0,<2.0.0",
+]
+
+[project.scripts]
+devsweep = "devsweep.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/omar-kq/devsweep"
+Repository = "https://github.com/omar-kq/devsweep"
+Issues = "https://github.com/omar-kq/devsweep/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/devsweep"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["zstandard", "send2trash", "psutil"]
+ignore_missing_imports = true

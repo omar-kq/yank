@@ -1,0 +1,20 @@
+# DevSweep Ignore Template (.devsweepignore)
+# Place this file at ~/.config/devsweep/ignore (global) or <project>/.devsweepignore (per-workspace).
+# Uses standard .gitignore (gitwildmatch) syntax.
+
+# Protect active work monorepos or client deliverables
+work-monorepo/
+clients/*/dist/
+
+# Preserve specific local AI model caches
+.ollama/models/
+*.gguf
+
+# Keep custom compiled toolchains or vendor bundles
+vendor/
+third_party/*/build/
+
+# Ignore specific large disk images or archives you want to retain
+backups/*.tar.gz
+vms/*.qcow2
+!vms/throwaway.qcow2
