@@ -9,7 +9,7 @@ description = "Modern Linux Developer Disk Cleaner, Archiver & System Bloat TUI/
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
-authors = [{ name = "DevSweep Maintainers" }]
+authors = [{ name = "omar-kq" }]
 keywords = ["linux", "tui", "textual", "disk-cleaner", "developer-tools", "archiver", "cli"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -71,5 +71,5 @@ strict = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["zstandard", "send2trash", "psutil"]
+module = ["tomli", "zstandard", "send2trash", "psutil"]
 ignore_missing_imports = true

@@ -165,7 +165,11 @@ def _unique_archive_rel_path(item: ScanItem, used_rel_paths: set[str]) -> str:
     parent_label = item.path.parent.name or item.parent_project or item.item_id
     # Guard against path-unsafe characters in folder names
     safe_parent = parent_label.replace("/", "_").replace("\\", "_")
+    if safe_parent in ("", ".", ".."):
+        safe_parent = item.item_id
     safe_name = item.name.replace("/", "_").replace("\\", "_")
+    if safe_name in ("", ".", ".."):
+        safe_name = f"item_{item.item_id}"
     candidate = f"{safe_parent}/{safe_name}"
     if candidate not in used_rel_paths:
         used_rel_paths.add(candidate)
@@ -362,7 +366,7 @@ def _verify_tar_entries(
         for member in tf:
             if not member.isfile():
                 continue
-            member_name = PurePosixPath(member.name.lstrip("./")).as_posix()
+            member_name = _normalize_tar_member_name(member.name).as_posix()
             if member_name in ("MANIFEST.json", "MANIFEST.txt"):
                 continue
             extracted = tf.extractfile(member)
@@ -741,7 +745,7 @@ def _load_manifest_and_source(
             for member in tf:
                 if not member.isfile():
                     continue
-                member_name = PurePosixPath(member.name.lstrip("./")).as_posix()
+                member_name = _normalize_tar_member_name(member.name).as_posix()
                 if member_name == "MANIFEST.json":
                     fh = tf.extractfile(member)
                     if fh is None:
@@ -762,6 +766,28 @@ def _load_manifest_and_source(
     raise ValueError(f"Unsupported manifest/archive path: '{manifest_or_archive_path}'")
 
 
+def _normalize_tar_member_name(member_name: str) -> PurePosixPath:
+    """Validate tar member path for traversal before removing leading './' segments."""
+    raw = PurePosixPath(member_name)
+    if raw.is_absolute() or ".." in raw.parts:
+        raise SafetyViolationError(f"Unsafe path traversal in archive member '{member_name}'")
+    parts = [part for part in raw.parts if part != "."]
+    return PurePosixPath(*parts) if parts else PurePosixPath(".")
+
+
+def _safe_manifest_rel_path(rel_path: str, base_dir: Path) -> Path:
+    """Resolve a manifest relative path and ensure it stays within base_dir."""
+    raw = PurePosixPath(rel_path)
+    if raw.is_absolute() or ".." in raw.parts or not raw.parts:
+        raise SafetyViolationError(f"Unsafe relative path in manifest: '{rel_path}'")
+    candidate = base_dir / Path(*raw.parts)
+    base_real = Path(os.path.realpath(base_dir))
+    cand_real = Path(os.path.realpath(candidate))
+    if cand_real != base_real and base_real not in cand_real.parents:
+        raise SafetyViolationError(f"Manifest path escapes staging root: '{rel_path}'")
+    return candidate
+
+
 def _choose_renamed_destination(dest: Path) -> Path:
     idx = 0
     while True:
@@ -770,16 +796,13 @@ def _choose_renamed_destination(dest: Path) -> Path:
             candidate = dest.with_name(f"{dest.stem}{suffix_tag}{dest.suffix}")
         else:
             candidate = dest.with_name(f"{dest.name}{suffix_tag}")
-        if not candidate.exists():
+        if not candidate.exists() and not candidate.is_symlink():
             return candidate
         idx += 1
 
 
 def _safe_tar_member_relpath(member_name: str, entry_prefix: str) -> Path | None:
-    clean = PurePosixPath(member_name.lstrip("./"))
-    if clean.is_absolute() or ".." in clean.parts:
-        raise SafetyViolationError(f"Unsafe path traversal in archive member '{member_name}'")
-
+    clean = _normalize_tar_member_name(member_name)
     clean_str = clean.as_posix()
     if clean_str == entry_prefix:
         return Path(".")
@@ -817,10 +840,10 @@ def restore_archive(
             else source_hint
         )
         for entry in manifest.entries:
-            staged_src = mirror_base / Path(*PurePosixPath(entry.archive_rel_path).parts)
             orig_dest = Path(entry.original_path)
             try:
                 guard.validate_target(orig_dest)
+                staged_src = _safe_manifest_rel_path(entry.archive_rel_path, mirror_base)
             except SafetyViolationError as exc:
                 results.append(
                     ActionResult(
@@ -1055,11 +1078,7 @@ def restore_archive(
         for member in tf:
             if member.issym() or member.islnk() or member.isdev():
                 continue
-            member_clean = PurePosixPath(member.name.lstrip("./"))
-            if member_clean.is_absolute() or ".." in member_clean.parts:
-                raise SafetyViolationError(
-                    f"Unsafe path traversal in archive member '{member.name}'"
-                )
+            member_clean = _normalize_tar_member_name(member.name)
             member_str = member_clean.as_posix()
             if member_str in ("MANIFEST.json", "MANIFEST.txt"):
                 continue

@@ -494,3 +494,45 @@ def test_archive_and_restore_edge_cases_and_tar_conflicts(
     with pytest.raises(ValueError):
         restore_archive(txt_file, safety_guard=guard)
 
+
+def test_restore_blocks_relative_manifest_and_leading_dotdot_tar_traversal(
+    tmp_path: Path,
+    tmp_xdg: dict[str, Path],
+) -> None:
+    import tarfile
+    from io import BytesIO
+
+    from devsweep.archive import _normalize_tar_member_name
+
+    # Leading ../ must NOT be stripped by lstrip('./') before traversal validation
+    with pytest.raises(SafetyViolationError):
+        _normalize_tar_member_name("../etc/passwd")
+    with pytest.raises(SafetyViolationError):
+        _normalize_tar_member_name("./sub/../../etc/passwd")
+
+    ws = tmp_path / "ws"
+    item = _make_project_artifact(ws, "app", "node_modules")
+    staging = tmp_path / "staging_rel_escape"
+    guard = SafetyGuard(scan_root=ws, staging_dir=staging, home_dir=tmp_xdg["home"])
+    results, json_path, _ = archive_items([item], staging, ArchiveFormat.MIRROR, safety_guard=guard)
+    assert results[0].success is True and json_path is not None
+
+    tampered = ArchiveManifest.from_dict(json.loads(json_path.read_text(encoding="utf-8")))
+    tampered.entries[0].archive_rel_path = "../../outside_secret"
+    json_path.write_text(json.dumps(tampered.to_dict()), encoding="utf-8")
+
+    escape_res = restore_archive(json_path, safety_guard=guard)
+    assert escape_res[0].success is False
+    assert "unsafe relative path" in (escape_res[0].error or "").lower()
+
+    # Crafted tar with leading ../ member must trigger SafetyViolationError during verification/read
+    bad_tar = tmp_path / "slip.tar.gz"
+    with tarfile.open(bad_tar, "w:gz") as tf:
+        info = tarfile.TarInfo("../evil.txt")
+        payload = b"bad"
+        info.size = len(payload)
+        tf.addfile(info, BytesIO(payload))
+    with pytest.raises(SafetyViolationError):
+        restore_archive(bad_tar, safety_guard=guard)
+
+

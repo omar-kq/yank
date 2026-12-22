@@ -471,7 +471,7 @@ class SafetyGuard:
 
         git_index = project_dir / ".git" / "index"
         try:
-            if git_index.exists() and not git_index.is_symlink():
+            if not git_index.is_symlink() and git_index.exists():
                 latest_ts = git_index.lstat().st_mtime
         except OSError:
             pass
