@@ -336,3 +336,21 @@ def test_cli_update_check_and_dry_run(monkeypatch: pytest.MonkeyPatch) -> None:
     err_res = runner.invoke(app, ["update", "--check"])
     assert err_res.exit_code == 1
 
+
+def test_python_module_entrypoint_runs_cli() -> None:
+    import subprocess
+    import sys
+
+    from yank import __version__
+
+    proc = subprocess.run(
+        [sys.executable, "-m", "yank", "--version"],
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=False,
+    )
+    assert proc.returncode == 0
+    assert f"yank {__version__}" in proc.stdout
+
+

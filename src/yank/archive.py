@@ -30,7 +30,7 @@ from yank.models import (
     ItemKind,
     ScanItem,
 )
-from yank.safety import InodeTracker, SafetyGuard, SafetyViolationError
+from yank.safety import InodeTracker, SafetyGuard, SafetyViolationError, is_symlink_or_junction
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +69,7 @@ def _iter_dir_files_sorted(root_dir: Path) -> list[tuple[str, Path]]:
         with os.scandir(current) as it:
             entries = sorted(it, key=lambda e: e.name)
         for entry in entries:
-            if entry.is_symlink():
+            if is_symlink_or_junction(entry):
                 continue
             entry_path = Path(entry.path)
             st = entry.stat(follow_symlinks=False)
@@ -86,8 +86,8 @@ def _iter_dir_files_sorted(root_dir: Path) -> list[tuple[str, Path]]:
 
 def compute_sha256(path: Path) -> str:
     """Compute streaming SHA-256 for a file or deterministic Merkle-style SHA-256 for a dir."""
-    if path.is_symlink():
-        raise SafetyViolationError(f"Refusing to hash symlink path '{path}'")
+    if is_symlink_or_junction(path):
+        raise SafetyViolationError(f"Refusing to hash symlink/junction path '{path}'")
 
     if path.is_file():
         with path.open("rb") as handle:
@@ -130,7 +130,7 @@ def _copy_tree_no_symlinks(src: Path, dst: Path) -> None:
         cur_src, cur_dst = stack.pop()
         with os.scandir(cur_src) as it:
             for entry in it:
-                if entry.is_symlink():
+                if is_symlink_or_junction(entry):
                     continue
                 src_child = Path(entry.path)
                 dst_child = cur_dst / entry.name
@@ -152,8 +152,8 @@ def _copy_tree_no_symlinks(src: Path, dst: Path) -> None:
 
 def _remove_source_no_symlinks(target: Path) -> None:
     """Remove a validated non-symlink file or directory tree safely."""
-    if target.is_symlink():
-        raise SafetyViolationError(f"Refusing to remove symlink '{target}'")
+    if is_symlink_or_junction(target):
+        raise SafetyViolationError(f"Refusing to remove symlink/junction '{target}'")
     if target.is_file():
         target.unlink()
         return
@@ -256,8 +256,8 @@ def _add_bytes_to_tar(tf: tarfile.TarFile, arcname: str, payload: bytes) -> None
 
 def _add_item_to_tar(tf: tarfile.TarFile, src: Path, arc_rel: str) -> None:
     """Add a validated non-symlink file or directory tree to a TarFile without following symlinks."""
-    if src.is_symlink():
-        raise SafetyViolationError(f"Refusing symlink inside archive source '{src}'")
+    if is_symlink_or_junction(src):
+        raise SafetyViolationError(f"Refusing symlink/junction inside archive source '{src}'")
 
     if src.is_file():
         info = tf.gettarinfo(str(src), arcname=arc_rel)
@@ -277,7 +277,7 @@ def _add_item_to_tar(tf: tarfile.TarFile, src: Path, arc_rel: str) -> None:
             with os.scandir(cur_dir) as it:
                 entries = sorted(it, key=lambda e: e.name)
             for entry in entries:
-                if entry.is_symlink():
+                if is_symlink_or_junction(entry):
                     continue
                 child_path = Path(entry.path)
                 child_arc = f"{cur_arc}/{entry.name}"
@@ -796,7 +796,7 @@ def _choose_renamed_destination(dest: Path) -> Path:
             candidate = dest.with_name(f"{dest.stem}{suffix_tag}{dest.suffix}")
         else:
             candidate = dest.with_name(f"{dest.name}{suffix_tag}")
-        if not candidate.exists() and not candidate.is_symlink():
+        if not candidate.exists() and not is_symlink_or_junction(candidate):
             return candidate
         idx += 1
 
@@ -899,7 +899,7 @@ def restore_archive(
                 continue
 
             target_dest = orig_dest
-            if orig_dest.exists() or orig_dest.is_symlink():
+            if orig_dest.exists() or is_symlink_or_junction(orig_dest):
                 if conflict_policy == ConflictPolicy.SKIP:
                     results.append(
                         ActionResult(
@@ -931,7 +931,9 @@ def restore_archive(
                 continue
 
             try:
-                if target_dest == orig_dest and (orig_dest.exists() or orig_dest.is_symlink()):
+                if target_dest == orig_dest and (
+                    orig_dest.exists() or is_symlink_or_junction(orig_dest)
+                ):
                     guard.validate_target(orig_dest)
                     _remove_source_no_symlinks(orig_dest)
 
@@ -1027,7 +1029,7 @@ def restore_archive(
             continue
 
         target_dest = orig_dest
-        if orig_dest.exists() or orig_dest.is_symlink():
+        if orig_dest.exists() or is_symlink_or_junction(orig_dest):
             if conflict_policy == ConflictPolicy.SKIP:
                 results.append(
                     ActionResult(
@@ -1066,7 +1068,7 @@ def restore_archive(
     # Remove overwritten destinations only after all safety + archive SHA-256 checks pass
     for entry, target_dest in resolved_targets.values():
         if target_dest == Path(entry.original_path) and (
-            target_dest.exists() or target_dest.is_symlink()
+            target_dest.exists() or is_symlink_or_junction(target_dest)
         ):
             _remove_source_no_symlinks(target_dest)
         if entry.kind == ItemKind.DIRECTORY.value:

@@ -549,6 +549,17 @@ def perform_update(
             preview_cmd = ("pipx", "install", "--force", str(release.wheel_name))
         elif check.install_method == InstallMethod.UV:
             preview_cmd = ("uv", "tool", "install", "--force", str(release.wheel_name))
+        elif force:
+            preview_cmd = (
+                py_exe,
+                "-m",
+                "pip",
+                "install",
+                "--upgrade",
+                "--force-reinstall",
+                "--no-deps",
+                str(release.wheel_name),
+            )
         else:
             preview_cmd = (py_exe, "-m", "pip", "install", "--upgrade", str(release.wheel_name))
         return UpdateResult(
@@ -581,6 +592,17 @@ def perform_update(
             exec_cmd: tuple[str, ...] = ("pipx", "install", "--force", str(wheel_path))
         elif check.install_method == InstallMethod.UV:
             exec_cmd = ("uv", "tool", "install", "--force", str(wheel_path))
+        elif force:
+            exec_cmd = (
+                py_exe,
+                "-m",
+                "pip",
+                "install",
+                "--upgrade",
+                "--force-reinstall",
+                "--no-deps",
+                str(wheel_path),
+            )
         else:
             exec_cmd = (py_exe, "-m", "pip", "install", "--upgrade", str(wheel_path))
 

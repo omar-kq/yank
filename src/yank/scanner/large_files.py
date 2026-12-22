@@ -25,6 +25,7 @@ from yank.safety import (
     SafetyGuard,
     _is_posix_subpath,
     _normalize_posix,
+    is_symlink_or_junction,
 )
 
 PRIORITY_HEAVY_EXTENSIONS: frozenset[str] = frozenset(
@@ -98,7 +99,7 @@ class LargeFileScanner:
             raise FileNotFoundError(f"Scan target does not exist: '{scan_root}'")
         if not root.is_dir():
             raise NotADirectoryError(f"Scan target is not a directory: '{scan_root}'")
-        if root.is_symlink() or self._is_blocked_dir(root):
+        if is_symlink_or_junction(root) or self._is_blocked_dir(root):
             active_stats.skipped_protected += 1
             return
 
@@ -140,7 +141,7 @@ class LargeFileScanner:
                     return
                 entry_path = Path(entry.path)
                 try:
-                    if entry.is_symlink():
+                    if is_symlink_or_junction(entry):
                         active_stats.skipped_symlinks += 1
                         continue
                     if entry.is_dir(follow_symlinks=False):

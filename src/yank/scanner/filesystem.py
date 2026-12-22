@@ -28,6 +28,7 @@ from yank.safety import (
     SafetyGuard,
     _is_posix_subpath,
     _normalize_posix,
+    is_symlink_or_junction,
 )
 from yank.scanner.rules import get_all_rules, resolve_rule_fixed_paths
 
@@ -91,7 +92,7 @@ class FilesystemScanner:
             if rule.rule_id == "py_venv":
                 pyvenv_cfg = entry_path / "pyvenv.cfg"
                 try:
-                    if pyvenv_cfg.is_symlink() or not pyvenv_cfg.is_file():
+                    if is_symlink_or_junction(pyvenv_cfg) or not pyvenv_cfg.is_file():
                         continue
                 except OSError:
                     continue
@@ -143,7 +144,7 @@ class FilesystemScanner:
                                 False,
                             )
                         try:
-                            if entry.is_symlink():
+                            if is_symlink_or_junction(entry):
                                 stats.skipped_symlinks += 1
                                 continue
                             st = entry.stat(follow_symlinks=False)
@@ -260,7 +261,7 @@ class FilesystemScanner:
             raise FileNotFoundError(f"Scan target does not exist: '{scan_root}'")
         if not root.is_dir():
             raise NotADirectoryError(f"Scan target is not a directory: '{scan_root}'")
-        if root.is_symlink() or self._is_blocked_traversal_dir(root):
+        if is_symlink_or_junction(root) or self._is_blocked_traversal_dir(root):
             active_stats.skipped_protected += 1
             active_stats.elapsed_seconds = time.perf_counter() - start_time
             return
@@ -311,7 +312,7 @@ class FilesystemScanner:
 
                 entry_path = Path(entry.path)
                 try:
-                    if entry.is_symlink():
+                    if is_symlink_or_junction(entry):
                         active_stats.skipped_symlinks += 1
                         continue
                     if entry.is_file(follow_symlinks=False):
@@ -416,7 +417,7 @@ class FilesystemScanner:
                     if fixed_abs in yielded_paths:
                         continue
                     try:
-                        if fixed_path.is_symlink():
+                        if is_symlink_or_junction(fixed_path):
                             active_stats.skipped_symlinks += 1
                             continue
                         if not fixed_path.exists() or not fixed_path.is_dir():

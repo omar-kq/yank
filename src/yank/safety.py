@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import stat
 import subprocess
 import threading
 from dataclasses import dataclass
@@ -85,6 +86,53 @@ def _windows_blocked_trees() -> tuple[Path, ...]:
         if val:
             candidates.append(Path(val).resolve(strict=False))
     return tuple(candidates)
+
+
+_NT_JUNCTION_TAGS: frozenset[int] = frozenset(
+    {
+        getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", 0xA0000003),
+        getattr(stat, "IO_REPARSE_TAG_SYMLINK", 0xA000000C),
+    }
+)
+
+
+def is_symlink_or_junction(target: Path | os.DirEntry[str]) -> bool:
+    """Return True for POSIX/Windows symlinks and Windows NTFS directory junctions."""
+    try:
+        if target.is_symlink():
+            return True
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+
+    is_junction_fn = getattr(target, "is_junction", None)
+    if callable(is_junction_fn):
+        try:
+            if bool(is_junction_fn()):
+                return True
+        except FileNotFoundError:
+            return False
+        except OSError:
+            return True
+
+    if os.name == "nt":
+        try:
+            st = (
+                os.lstat(target)
+                if isinstance(target, Path)
+                else target.stat(follow_symlinks=False)
+            )
+        except FileNotFoundError:
+            return False
+        except OSError:
+            return True
+        attrs = getattr(st, "st_file_attributes", 0)
+        if attrs & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400):
+            reparse_tag = getattr(st, "st_reparse_tag", 0)
+            if reparse_tag in _NT_JUNCTION_TAGS:
+                return True
+    return False
 
 
 class InodeTracker:
@@ -177,7 +225,7 @@ class IgnoreMatcher:
     @staticmethod
     def _read_ignore_file(path: Path) -> list[str]:
         try:
-            if path.is_symlink() or not path.is_file():
+            if is_symlink_or_junction(path) or not path.is_file():
                 return []
             return path.read_text(encoding="utf-8", errors="ignore").splitlines()
         except OSError:
@@ -289,22 +337,22 @@ class SafetyGuard:
         resolved_path = Path(os.path.realpath(abs_path))
         resolved_posix = _normalize_posix(resolved_path.as_posix())
 
-        # 1. Symlink checks (never follow or delete symlinks)
-        if path.is_symlink() or abs_path.is_symlink():
+        # 1. Symlink / NTFS junction checks (never follow or delete links)
+        if is_symlink_or_junction(path) or is_symlink_or_junction(abs_path):
             raise SafetyViolationError(
-                f"Refusing symlink target '{path}': symlinks are never followed or deleted."
+                f"Refusing symlink/junction target '{path}': links are never followed or deleted."
             )
 
-        # Reject targets with symlinked components below scan_root
+        # Reject targets with symlinked or junction components below scan_root
         if self.scan_root is not None:
             try:
                 rel_parts = abs_path.relative_to(self.scan_root).parts
                 probe = self.scan_root
                 for part in rel_parts:
                     probe = probe / part
-                    if probe.is_symlink():
+                    if is_symlink_or_junction(probe):
                         raise SafetyViolationError(
-                            f"Refusing path traversing symlink component '{probe}'."
+                            f"Refusing path traversing symlink/junction component '{probe}'."
                         )
             except ValueError:
                 pass
@@ -471,7 +519,7 @@ class SafetyGuard:
 
         git_index = project_dir / ".git" / "index"
         try:
-            if not git_index.is_symlink() and git_index.exists():
+            if not is_symlink_or_junction(git_index) and git_index.exists():
                 latest_ts = git_index.lstat().st_mtime
         except OSError:
             pass
@@ -480,7 +528,7 @@ class SafetyGuard:
         probe_dirs: list[Path] = [project_dir]
         src_dir = project_dir / "src"
         try:
-            if src_dir.is_dir() and not src_dir.is_symlink():
+            if src_dir.is_dir() and not is_symlink_or_junction(src_dir):
                 probe_dirs.append(src_dir)
         except OSError:
             pass
@@ -495,7 +543,7 @@ class SafetyGuard:
                         if entry.name in _ARTIFACT_SKIP_DIRS:
                             continue
                         try:
-                            if entry.is_symlink():
+                            if is_symlink_or_junction(entry):
                                 continue
                             if entry.is_file(follow_symlinks=False):
                                 checked += 1

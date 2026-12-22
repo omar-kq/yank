@@ -272,6 +272,26 @@ def test_perform_update_pip_verifies_sha256_and_blocks_tampered_wheel() -> None:
     assert res.verified_sha256 == good_sha
     assert executed_cmds[0][:5] == ["/usr/bin/python3", "-m", "pip", "install", "--upgrade"]
 
+    # Force reinstall passes --force-reinstall --no-deps for pip
+    force_res = perform_update(
+        force=True,
+        current_version="0.3.0",
+        opener=valid_opener,  # type: ignore[arg-type]
+        install_method=InstallMethod.PIP,
+        run_fn=real_spy_run,
+        python_executable="/usr/bin/python3",
+    )
+    assert force_res.updated is True
+    assert executed_cmds[-1][:7] == [
+        "/usr/bin/python3",
+        "-m",
+        "pip",
+        "install",
+        "--upgrade",
+        "--force-reinstall",
+        "--no-deps",
+    ]
+
 
 def test_perform_update_pipx_uv_editable_and_up_to_date() -> None:
     release_payload = json.dumps(

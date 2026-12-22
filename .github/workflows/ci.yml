@@ -8,11 +8,17 @@ on:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         python-version: ["3.10", "3.11", "3.12", "3.13"]
+        include:
+          - os: windows-latest
+            python-version: "3.11"
+          - os: windows-latest
+            python-version: "3.12"
 
     steps:
       - name: Checkout repository
@@ -37,9 +43,11 @@ jobs:
       - name: Run Pytest with coverage
         run: pytest -v --cov=yank --cov-report=term-missing --cov-fail-under=85
 
-      - name: Smoke test wheel build and console entrypoint
+      - name: Smoke test wheel build and entrypoints
         run: |
           python -m pip wheel --no-deps . -w dist
+          python -m yank --version
+          python -m yank --help
           yank --help
           yank scan --help
           yank restore --help

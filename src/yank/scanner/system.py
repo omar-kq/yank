@@ -22,7 +22,7 @@ from yank.models import (
     ScanItem,
     ScanStats,
 )
-from yank.safety import InodeTracker
+from yank.safety import InodeTracker, is_symlink_or_junction
 
 _SIZE_TOKEN_RE = re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*([KMGT]?i?B|[KMGTB])", re.IGNORECASE)
 _JOURNAL_SIZE_RE = re.compile(
@@ -133,7 +133,7 @@ def _read_only_dir_size(path: Path) -> tuple[int, int, datetime]:
             with os.scandir(current) as it:
                 for entry in it:
                     try:
-                        if entry.is_symlink():
+                        if is_symlink_or_junction(entry):
                             continue
                         st = entry.stat(follow_symlinks=False)
                         latest_ts = max(latest_ts, st.st_mtime)
@@ -231,7 +231,7 @@ class SystemScanner:
         for spec in matched_specs:
             cache_dir = self._resolve_cache_path(spec.cache_path)
             try:
-                if cache_dir.is_symlink() or not cache_dir.is_dir():
+                if is_symlink_or_junction(cache_dir) or not cache_dir.is_dir():
                     continue
             except OSError:
                 continue

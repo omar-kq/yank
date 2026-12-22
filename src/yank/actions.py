@@ -20,7 +20,7 @@ from yank.models import (
     BatchExecutionSummary,
     ScanItem,
 )
-from yank.safety import SafetyGuard, SafetyViolationError
+from yank.safety import SafetyGuard, SafetyViolationError, is_symlink_or_junction
 
 PERMANENT_DELETE_CONFIRM_TOKEN = "DELETE"
 
@@ -245,8 +245,8 @@ class ActionEngine:
     @staticmethod
     def _execute_delete(item: ScanItem) -> ActionResult:
         try:
-            if item.path.is_symlink():
-                raise SafetyViolationError(f"Refusing to delete symlink '{item.path}'")
+            if is_symlink_or_junction(item.path):
+                raise SafetyViolationError(f"Refusing to delete symlink/junction '{item.path}'")
             if item.path.is_file():
                 item.path.unlink()
             elif item.path.is_dir():

@@ -127,6 +127,41 @@ def test_inode_tracker_deduplicates_non_zero_inodes() -> None:
     assert tracker.visit(st_zero) is True
 
 
+def test_windows_junction_detected_while_cloud_and_missing_safe(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import types
+
+    from yank.safety import is_symlink_or_junction
+
+    missing = tmp_path / "missing_target"
+    assert is_symlink_or_junction(missing) is False
+
+    real_dir = tmp_path / "junction_dir"
+    real_dir.mkdir()
+    monkeypatch.setattr(os, "name", "nt")
+    monkeypatch.setattr(
+        os,
+        "lstat",
+        lambda _p: types.SimpleNamespace(
+            st_file_attributes=0x410,
+            st_reparse_tag=0xA0000003,
+        ),
+    )
+    assert is_symlink_or_junction(real_dir) is True
+
+    # Non-junction reparse point (e.g. cloud placeholder) is not flagged as a junction
+    monkeypatch.setattr(
+        os,
+        "lstat",
+        lambda _p: types.SimpleNamespace(
+            st_file_attributes=0x410,
+            st_reparse_tag=0x9000101A,
+        ),
+    )
+    assert is_symlink_or_junction(real_dir) is False
+
+
 def test_ignore_matcher_global_root_and_nested(tmp_path: Path) -> None:
     ws = tmp_path / "ws"
     ws.mkdir()

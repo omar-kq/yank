@@ -4,7 +4,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**A Linux & WSL2 developer disk cleaner, archiver, and system bloat TUI/CLI — built to reclaim gigabytes of build caches, AI weights, and container waste without risking `rm -rf` mistakes.**
+**A Linux, WSL2 & Windows developer disk cleaner, archiver, and system bloat TUI/CLI — built to reclaim gigabytes of build caches, AI weights, and container waste without risking `rm -rf` mistakes.**
 
 <p align="center">
   <img src="assets/demo.gif" alt="Yank Interactive TUI Walkthrough" width="900">
@@ -36,6 +36,8 @@
 
 ## Installation & Updating
 
+### Linux & WSL2 (`pipx` / `uv`)
+
 Install in an isolated environment using [`pipx`](https://pipx.pypa.io/) or [`uv`](https://docs.astral.sh/uv/):
 
 ```bash
@@ -50,6 +52,20 @@ uv tool install "git+https://github.com/omar-kq/yank.git"
 ```
 
 > **Tip:** Some Debian/Ubuntu repos ship a tiny stdin picker at `/usr/bin/yank`. `pipx` and `uv` install into `~/.local/bin/yank`, which takes precedence on `$PATH` on most distros (`which yank` confirms which binary runs).
+
+### Windows (`pip` / Microsoft Store Python)
+
+No `git` or `pipx` required — install the signed wheel directly from GitHub Releases and launch via `python -m yank`:
+
+```powershell
+# Install directly from the latest release wheel
+python -m pip install "https://github.com/omar-kq/yank/releases/download/v0.2.1/yank-0.2.1-py3-none-any.whl"
+
+# Launch the TUI (works even if your Python Scripts\ folder is not on PATH)
+python -m yank --dry-run
+```
+
+> **Note:** Microsoft Store Python installs `yank.exe` into `%LOCALAPPDATA%\Packages\PythonSoftwareFoundation.Python...\LocalCache\local-packages\Python3xx\Scripts`, which is not added to Windows `PATH` by default. Use `python -m yank` (or `py -m yank`), or add that `Scripts` folder to your User `PATH` to invoke `yank` directly.
 
 ### Self-Update (`yank update`)
 
@@ -102,7 +118,7 @@ yank scan ~/projects --json --min-size 100M --older-than 14d --category python,r
 1. **`KEEP` by Default:** Every discovered item defaults to `KEEP`. Pressing `Space` toggles `TRASH` (XDG Trash via `send2trash`), **never** permanent deletion — and Yank never silently falls back to `rm -rf` if Trash fails across mount points.
 2. **Double-Gated Permanent Delete:** Permanent deletion (`DELETE`) requires both an explicit opt-in switch and typing `DELETE` into a confirmation modal.
 3. **Hard-Blocked Paths:** `/`, `/bin`, `/boot`, `/dev`, `/etc`, `/lib`, `/lib64`, `/proc`, `/root`, `/run`, `/sbin`, `/sys`, `/usr`, `/var`, `Path.home()`, `/home`, `/mnt`, `/media`, mount-point roots, `.git` internals, and active staging paths are rejected by `SafetyGuard.validate_target()`.
-4. **Symlink & Inode Loop Protection:** Traversal and sizing use `follow_symlinks=False` and track `(st_dev, st_ino)` pairs so symlinks are never followed or deleted and hardlinks/bind-mounts never loop or double-count.
+4. **Symlink, Junction & Inode Loop Protection:** Traversal and sizing use `follow_symlinks=False`, skip both symlinks and Windows NTFS directory junctions, and track `(st_dev, st_ino)` pairs so links are never followed or deleted and hardlinks/bind-mounts never loop or double-count.
 5. **`.yankignore` Exclusions:** Gitignore-style (`gitwildmatch`) exclusion rules supported globally at `~/.config/yank/ignore` and per-directory via `.yankignore` (see [`.yankignore.example`](.yankignore.example)).
 6. **Git-Dirty & Grace Period Awareness:** Items inside repositories with uncommitted changes (`git status --porcelain`) or modified within `grace_period_days` (default `7`) are flagged (`GIT-DIRTY`, `RECENT`) and automatically excluded from bulk presets.
 7. **WSL2 Safeguards:** Detects WSL2 via `/proc/version` and automatically avoids traversing `/mnt/<drive>` Windows DrvFs mounts unless explicitly targeted.
