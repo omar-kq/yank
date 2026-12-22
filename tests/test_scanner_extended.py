@@ -9,15 +9,15 @@ from pathlib import Path
 
 import pytest
 
-from devsweep.models import ActionType, AppConfig, ItemKind, RiskLevel, ScanCategory
-from devsweep.scanner import (
+from yank.models import ActionType, AppConfig, ItemKind, RiskLevel, ScanCategory
+from yank.scanner import (
     AsyncScanOrchestrator,
     ContainerScanner,
     FilesystemScanner,
     LargeFileScanner,
     SystemScanner,
 )
-from devsweep.scanner.system import parse_human_size
+from yank.scanner.system import parse_human_size
 
 
 def test_ai_ml_and_thumbnail_caches_with_env_overrides(
@@ -264,7 +264,7 @@ def test_large_file_scanner_threshold_ignore_and_cancellation(tmp_path: Path) ->
     ignored_dir = ws / "isos"
     ignored_dir.mkdir()
     (ignored_dir / "ignored.iso").write_bytes(b"X" * 16384)
-    (ws / ".devsweepignore").write_text("isos/\n", encoding="utf-8")
+    (ws / ".yankignore").write_text("isos/\n", encoding="utf-8")
 
     scanner = LargeFileScanner(
         AppConfig(grace_period_days=0),

@@ -35,11 +35,12 @@ jobs:
         run: mypy src
 
       - name: Run Pytest with coverage
-        run: pytest -v --cov=devsweep --cov-report=term-missing --cov-fail-under=85
+        run: pytest -v --cov=yank --cov-report=term-missing --cov-fail-under=85
 
       - name: Smoke test wheel build and console entrypoint
         run: |
           python -m pip wheel --no-deps . -w dist
-          devsweep --help
-          devsweep scan --help
-          devsweep restore --help
+          yank --help
+          yank scan --help
+          yank restore --help
+          yank update --help

@@ -1,4 +1,4 @@
-"""Unit tests for devsweep.actions and devsweep.history."""
+"""Unit tests for yank.actions and yank.history."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from devsweep.actions import PERMANENT_DELETE_CONFIRM_TOKEN, ActionEngine
-from devsweep.history import append_history_entries, read_history
-from devsweep.models import (
+from yank.actions import PERMANENT_DELETE_CONFIRM_TOKEN, ActionEngine
+from yank.history import append_history_entries, read_history
+from yank.models import (
     ActionResult,
     ActionType,
     AppConfig,
@@ -21,7 +21,7 @@ from devsweep.models import (
     ScanCategory,
     ScanItem,
 )
-from devsweep.safety import SafetyGuard
+from yank.safety import SafetyGuard
 
 
 def _snapshot_tree(root: Path) -> dict[str, bytes]:
@@ -82,7 +82,7 @@ def test_dry_run_performs_zero_filesystem_mutations_and_no_history(
     (keep_dir / "keep.js").write_bytes(b"k" * 100)
 
     staging = tmp_path / "staging"
-    log_path = tmp_xdg["data_home"] / "devsweep" / "history.log"
+    log_path = tmp_xdg["data_home"] / "yank" / "history.log"
     before = _snapshot_tree(ws)
 
     trash_called = False
@@ -91,7 +91,7 @@ def test_dry_run_performs_zero_filesystem_mutations_and_no_history(
         nonlocal trash_called
         trash_called = True
 
-    monkeypatch.setattr("devsweep.actions.send2trash", fail_if_called)
+    monkeypatch.setattr("yank.actions.send2trash", fail_if_called)
 
     items = [
         _make_item(nm, action=ActionType.TRASH, size_bytes=200),
@@ -156,10 +156,10 @@ def test_trash_calls_send2trash_and_never_falls_back_to_rmtree(
         rmtree_spy_calls.append(Path(str(path)))
         real_rmtree(str(path))
 
-    monkeypatch.setattr("devsweep.actions.send2trash", fake_send2trash)
-    monkeypatch.setattr("devsweep.actions.shutil.rmtree", spy_rmtree)
+    monkeypatch.setattr("yank.actions.send2trash", fake_send2trash)
+    monkeypatch.setattr("yank.actions.shutil.rmtree", spy_rmtree)
 
-    log_path = tmp_xdg["data_home"] / "devsweep" / "history.log"
+    log_path = tmp_xdg["data_home"] / "yank" / "history.log"
     engine = ActionEngine(
         safety_guard=SafetyGuard(scan_root=ws, home_dir=tmp_xdg["home"]),
         history_log_path=log_path,
@@ -195,7 +195,7 @@ def test_permanent_delete_requires_opt_in_and_confirm_token(
     target.mkdir(parents=True)
     (target / "artifact.bin").write_bytes(b"a" * 512)
 
-    log_path = tmp_xdg["data_home"] / "devsweep" / "history.log"
+    log_path = tmp_xdg["data_home"] / "yank" / "history.log"
     engine = ActionEngine(
         safety_guard=SafetyGuard(scan_root=ws, home_dir=tmp_xdg["home"]),
         history_log_path=log_path,
@@ -245,7 +245,7 @@ def test_read_only_and_protected_items_blocked_safely(
 
     engine = ActionEngine(
         safety_guard=SafetyGuard(home_dir=tmp_xdg["home"]),
-        history_log_path=tmp_xdg["data_home"] / "devsweep" / "history.log",
+        history_log_path=tmp_xdg["data_home"] / "yank" / "history.log",
     )
     summary = engine.execute(
         [ro_item, blocked_item],
@@ -259,7 +259,7 @@ def test_read_only_and_protected_items_blocked_safely(
 
 
 def test_history_append_and_read_limit_and_malformed_lines(tmp_xdg: dict[str, Path]) -> None:
-    log_path = tmp_xdg["data_home"] / "devsweep" / "history.log"
+    log_path = tmp_xdg["data_home"] / "yank" / "history.log"
 
     # Dry-run entries must never be persisted
     assert (

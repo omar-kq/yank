@@ -16,7 +16,7 @@ if sys.version_info >= (3, 11):
 else:  # pragma: no cover - exercised on Python 3.10
     import tomli as tomllib
 
-from devsweep.models import AppConfig
+from yank.models import AppConfig
 
 VALID_THEMES: tuple[str, ...] = ("tokyo-night", "catppuccin-mocha", "nord", "high-contrast")
 VALID_ARCHIVE_FORMATS: tuple[str, ...] = ("mirror", "tar.zst", "tar.gz")
@@ -29,10 +29,10 @@ class ConfigError(ValueError):
 
 
 def get_config_dir() -> Path:
-    """Return the XDG-compliant configuration directory for DevSweep."""
+    """Return the XDG-compliant configuration directory for Yank."""
     xdg_config = os.environ.get("XDG_CONFIG_HOME", "").strip()
     base = Path(xdg_config).expanduser() if xdg_config else Path.home() / ".config"
-    return base / "devsweep"
+    return base / "yank"
 
 
 def get_config_path() -> Path:
@@ -41,10 +41,10 @@ def get_config_path() -> Path:
 
 
 def get_data_dir() -> Path:
-    """Return the XDG-compliant data directory for DevSweep."""
+    """Return the XDG-compliant data directory for Yank."""
     xdg_data = os.environ.get("XDG_DATA_HOME", "").strip()
     base = Path(xdg_data).expanduser() if xdg_data else Path.home() / ".local" / "share"
-    return base / "devsweep"
+    return base / "yank"
 
 
 def get_history_log_path() -> Path:
@@ -53,12 +53,12 @@ def get_history_log_path() -> Path:
 
 
 def get_global_ignore_path() -> Path:
-    """Return the global user ignore file path (~/.config/devsweep/ignore)."""
+    """Return the global user ignore file path (~/.config/yank/ignore)."""
     return get_config_dir() / "ignore"
 
 
 def is_wsl2(proc_version_path: Path | None = None) -> bool:
-    """Detect whether DevSweep is running inside Windows Subsystem for Linux."""
+    """Detect whether Yank is running inside Windows Subsystem for Linux."""
     target = proc_version_path or Path("/proc/version")
     try:
         content = target.read_text(encoding="utf-8", errors="ignore").lower()

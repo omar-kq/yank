@@ -1,4 +1,4 @@
-"""Unit tests for devsweep.scanner.rules, filesystem scanner, and async orchestrator."""
+"""Unit tests for yank.scanner.rules, filesystem scanner, and async orchestrator."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from devsweep.models import ActionType, AppConfig, RiskLevel, ScanCategory, ScanStats
-from devsweep.safety import SafetyGuard
-from devsweep.scanner import AsyncScanOrchestrator, FilesystemScanner, build_custom_rules
+from yank.models import ActionType, AppConfig, RiskLevel, ScanCategory, ScanStats
+from yank.safety import SafetyGuard
+from yank.scanner import AsyncScanOrchestrator, FilesystemScanner, build_custom_rules
 
 
 def test_filesystem_scanner_discovers_expected_targets_and_prunes(
@@ -68,7 +68,7 @@ def test_filesystem_scanner_discovers_expected_targets_and_prunes(
     assert cmake_item.warning_message is not None
     assert "Archive recommended" in cmake_item.warning_message
 
-    # Ignored monorepo excluded via .devsweepignore
+    # Ignored monorepo excluded via .yankignore
     assert "keep-monorepo/node_modules" not in by_rel
 
     # Grace-period flagging

@@ -1,8 +1,8 @@
-"""DevSweep — Modern Linux Developer Disk Cleaner, Archiver & System Bloat TUI/CLI."""
+"""Yank — Modern Linux Developer Disk Cleaner, Archiver & System Bloat TUI/CLI."""
 
 from __future__ import annotations
 
-from devsweep.models import (
+from yank.models import (
     ActionResult,
     ActionType,
     AppConfig,
@@ -19,7 +19,7 @@ from devsweep.models import (
     ScanStats,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "ActionResult",

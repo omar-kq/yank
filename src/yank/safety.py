@@ -1,4 +1,4 @@
-"""Safety guardrails: hard-blocked paths, symlinks, .devsweepignore, grace period, git & disk checks."""
+"""Safety guardrails: hard-blocked paths, symlinks, .yankignore, grace period, git & disk checks."""
 
 from __future__ import annotations
 
@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pathspec
 
-from devsweep.config import get_global_ignore_path, is_wsl2, is_wsl_drvfs_path
-from devsweep.models import AppConfig, ArchiveFormat
+from yank.config import get_global_ignore_path, is_wsl2, is_wsl_drvfs_path
+from yank.models import AppConfig, ArchiveFormat
 
-# Directories whose entire subtree must never be modified or deleted by DevSweep.
+# Directories whose entire subtree must never be modified or deleted by Yank.
 HARD_BLOCKED_POSIX_TREES: frozenset[str] = frozenset(
     {
         "/bin",
@@ -111,7 +111,7 @@ class _ScopedSpec:
 
 
 class IgnoreMatcher:
-    """Gitignore-style matcher combining global ignore, .devsweepignore files, and config rules."""
+    """Gitignore-style matcher combining global ignore, .yankignore files, and config rules."""
 
     def __init__(
         self,
@@ -136,7 +136,7 @@ class IgnoreMatcher:
         global_ignore_path: Path | None = None,
         ignored_paths: list[str] | None = None,
     ) -> IgnoreMatcher:
-        """Load ignore patterns from global ignore, root .devsweepignore, and AppConfig."""
+        """Load ignore patterns from global ignore, root .yankignore, and AppConfig."""
         global_file = global_ignore_path or get_global_ignore_path()
         global_lines = cls._read_ignore_file(global_file)
 
@@ -161,7 +161,7 @@ class IgnoreMatcher:
 
         root_spec: pathspec.PathSpec | None = None
         if scan_root is not None:
-            root_ignore = scan_root / ".devsweepignore"
+            root_ignore = scan_root / ".yankignore"
             root_lines = cls._read_ignore_file(root_ignore)
             if root_lines:
                 root_spec = pathspec.PathSpec.from_lines("gitwildmatch", root_lines)
@@ -177,17 +177,17 @@ class IgnoreMatcher:
     @staticmethod
     def _read_ignore_file(path: Path) -> list[str]:
         try:
-            if not path.is_file() or path.is_symlink():
+            if path.is_symlink() or not path.is_file():
                 return []
             return path.read_text(encoding="utf-8", errors="ignore").splitlines()
         except OSError:
             return []
 
     def with_directory(self, directory: Path) -> IgnoreMatcher:
-        """Return an IgnoreMatcher updated with directory/.devsweepignore if present."""
+        """Return an IgnoreMatcher updated with directory/.yankignore if present."""
         if self.scan_root is not None and directory == self.scan_root:
             return self
-        ignore_file = directory / ".devsweepignore"
+        ignore_file = directory / ".yankignore"
         lines = self._read_ignore_file(ignore_file)
         if not lines:
             return self
@@ -386,7 +386,7 @@ class SafetyGuard:
         return not (self.scan_root is not None and is_wsl_drvfs_path(self.scan_root))
 
     def is_ignored(self, path: Path, is_dir: bool = False) -> bool:
-        """Return True if path is matched by .devsweepignore or AppConfig.ignored_paths."""
+        """Return True if path is matched by .yankignore or AppConfig.ignored_paths."""
         return self.ignore_matcher.is_ignored(path, is_dir=is_dir)
 
     def inspect_git_status(

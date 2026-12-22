@@ -3,9 +3,9 @@ requires = ["hatchling>=1.24.0,<2.0.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "devsweep"
-version = "0.1.0"
-description = "Modern Linux Developer Disk Cleaner, Archiver & System Bloat TUI/CLI"
+name = "yank"
+version = "0.2.0"
+description = "Safe, non-blocking Linux & WSL2 TUI/CLI to reclaim developer disk bloat (node_modules, Rust target, .venv, AI models, Docker/Podman, apt/pacman/dnf) with XDG Trash & SHA-256 verified archive/restore."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
@@ -46,15 +46,15 @@ dev = [
 ]
 
 [project.scripts]
-devsweep = "devsweep.cli:app"
+yank = "yank.cli:app"
 
 [project.urls]
-Homepage = "https://github.com/omar-kq/devsweep"
-Repository = "https://github.com/omar-kq/devsweep"
-Issues = "https://github.com/omar-kq/devsweep/issues"
+Homepage = "https://github.com/omar-kq/yank"
+Repository = "https://github.com/omar-kq/yank"
+Issues = "https://github.com/omar-kq/yank/issues"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/devsweep"]
+packages = ["src/yank"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

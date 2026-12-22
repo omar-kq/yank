@@ -1,0 +1,282 @@
+/* Yank Textual Layout & Semantic Theme Tokens */
+
+$bg-base: #1a1b26;
+$bg-surface: #24283b;
+$border: #414868;
+$text-primary: #c0caf5;
+$text-muted: #565f89;
+$accent-primary: #7aa2f7;
+$action-trash: #e0af68;
+$action-archive: #7dcfff;
+$action-delete: #f7768e;
+$reclaim-bar: #9ece6a;
+
+Screen {
+    background: $bg-base;
+    color: $text-primary;
+    layout: vertical;
+}
+
+Screen.theme-tokyo-night {
+    background: #1a1b26;
+    color: #c0caf5;
+}
+
+Screen.theme-catppuccin-mocha {
+    background: #1e1e2e;
+    color: #cdd6f4;
+}
+
+Screen.theme-nord {
+    background: #2e3440;
+    color: #eceff4;
+}
+
+Screen.theme-high-contrast {
+    background: #000000;
+    color: #ffffff;
+}
+
+DiskStatusHeader {
+    height: auto;
+    min-height: 3;
+    background: $bg-surface;
+    border-bottom: solid $border;
+    padding: 0 2;
+}
+
+#disk-header-text {
+    height: 1;
+    color: $text-primary;
+    text-style: bold;
+}
+
+#disk-bar-row {
+    height: 1;
+    color: $reclaim-bar;
+}
+
+FilterBar {
+    height: 3;
+    background: $bg-surface;
+    border-bottom: solid $border;
+    padding: 0 1;
+    align: left middle;
+}
+
+#search-input {
+    width: 20;
+    height: 3;
+    margin-right: 1;
+    background: $bg-base;
+    color: $text-primary;
+    border: tall $border;
+}
+
+#category-pills {
+    width: 1fr;
+    height: 3;
+    align: left middle;
+    overflow-x: hidden;
+}
+
+.cat-pill {
+    min-width: 5;
+    width: auto;
+    height: 3;
+    margin-right: 1;
+    background: $bg-base;
+    color: $text-muted;
+    border: none;
+    padding: 0 1;
+}
+
+.cat-pill.active-pill {
+    background: $accent-primary;
+    color: $bg-base;
+    text-style: bold;
+}
+
+#main-workspace {
+    height: 1fr;
+    width: 100%;
+}
+
+#table-pane {
+    width: 68%;
+    height: 100%;
+    border-right: solid $border;
+}
+
+#scan-progress-bar {
+    height: 1;
+    background: $bg-surface;
+    color: $accent-primary;
+    padding: 0 1;
+}
+
+#items-table {
+    height: 1fr;
+    background: $bg-base;
+    color: $text-primary;
+}
+
+ItemInspector {
+    width: 32%;
+    height: 100%;
+    background: $bg-surface;
+    padding: 0 1;
+    overflow-y: auto;
+}
+
+#inspector-title {
+    text-style: bold;
+    color: $accent-primary;
+    margin-bottom: 0;
+}
+
+#inspector-details {
+    color: $text-primary;
+    margin-bottom: 1;
+}
+
+#inspector-badges {
+    color: $action-trash;
+    margin-bottom: 0;
+}
+
+#inspector-command {
+    background: $bg-base;
+    border: round $border;
+    padding: 0 1;
+    color: $action-archive;
+    margin-bottom: 0;
+}
+
+#inspector-actions {
+    height: auto;
+    layout: grid;
+    grid-size: 2 2;
+    grid-gutter: 0 1;
+    margin-top: 1;
+}
+
+#btn-keep {
+    background: $bg-base;
+    color: $text-primary;
+    border: solid $border;
+}
+
+#btn-trash {
+    background: $bg-base;
+    color: $action-trash;
+    border: solid $action-trash;
+}
+
+#btn-archive {
+    background: $bg-base;
+    color: $action-archive;
+    border: solid $action-archive;
+}
+
+#btn-delete {
+    background: $bg-base;
+    color: $action-delete;
+    border: solid $action-delete;
+}
+
+StatusFooter {
+    height: 3;
+    background: $bg-surface;
+    border-top: solid $border;
+    padding: 0 2;
+    layout: vertical;
+}
+
+#footer-summary {
+    height: 1;
+    color: $text-primary;
+    text-style: bold;
+}
+
+#footer-hints {
+    height: 1;
+    color: $text-muted;
+}
+
+/* Modal Dialogs */
+BulkPresetModal,
+ExecuteModal,
+PermanentDeleteConfirmModal,
+HelpModal {
+    align: center middle;
+    background: rgba(0, 0, 0, 0.7);
+}
+
+.modal-card {
+    width: 76;
+    max-width: 92%;
+    height: auto;
+    max-height: 94%;
+    overflow-y: auto;
+    background: $bg-surface;
+    border: thick $accent-primary;
+    padding: 1 2;
+}
+
+.modal-card-danger {
+    width: 64;
+    max-width: 92%;
+    height: auto;
+    max-height: 90%;
+    overflow-y: auto;
+    background: $bg-surface;
+    border: thick $action-delete;
+    padding: 1 2;
+}
+
+.modal-title {
+    text-style: bold;
+    color: $accent-primary;
+    margin-bottom: 1;
+}
+
+.modal-title-danger {
+    text-style: bold;
+    color: $action-delete;
+    margin-bottom: 1;
+}
+
+.modal-row {
+    height: auto;
+    margin-top: 1;
+    align: left middle;
+}
+
+.preset-btn {
+    width: 100%;
+    margin-bottom: 1;
+    background: $bg-base;
+    color: $text-primary;
+    border: solid $border;
+    text-align: left;
+}
+
+.modal-buttons {
+    height: auto;
+    margin-top: 1;
+    align: right middle;
+}
+
+.modal-buttons Button {
+    margin-left: 1;
+}
+
+.space-ok {
+    color: $reclaim-bar;
+}
+
+.space-bad {
+    color: $action-delete;
+    text-style: bold;
+}

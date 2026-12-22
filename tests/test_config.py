@@ -1,4 +1,4 @@
-"""Unit tests for devsweep.config."""
+"""Unit tests for yank.config."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from devsweep.config import (
+from yank.config import (
     ConfigError,
     get_config_dir,
     get_config_path,
@@ -18,15 +18,15 @@ from devsweep.config import (
     load_config,
     save_config,
 )
-from devsweep.models import AppConfig
+from yank.models import AppConfig
 
 
 def test_xdg_path_resolution(tmp_xdg: dict[str, Path]) -> None:
-    assert get_config_dir() == tmp_xdg["config_home"] / "devsweep"
-    assert get_config_path() == tmp_xdg["config_home"] / "devsweep" / "config.toml"
-    assert get_data_dir() == tmp_xdg["data_home"] / "devsweep"
-    assert get_history_log_path() == tmp_xdg["data_home"] / "devsweep" / "history.log"
-    assert get_global_ignore_path() == tmp_xdg["config_home"] / "devsweep" / "ignore"
+    assert get_config_dir() == tmp_xdg["config_home"] / "yank"
+    assert get_config_path() == tmp_xdg["config_home"] / "yank" / "config.toml"
+    assert get_data_dir() == tmp_xdg["data_home"] / "yank"
+    assert get_history_log_path() == tmp_xdg["data_home"] / "yank" / "history.log"
+    assert get_global_ignore_path() == tmp_xdg["config_home"] / "yank" / "ignore"
 
 
 def test_load_missing_config_returns_defaults(tmp_path: Path) -> None:
@@ -42,7 +42,7 @@ def test_load_missing_config_returns_defaults(tmp_path: Path) -> None:
 def test_save_and_reload_config_roundtrip(tmp_path: Path) -> None:
     cfg_path = tmp_path / "nested" / "config.toml"
     original = AppConfig(
-        default_staging_dir="/mnt/backup/devsweep",
+        default_staging_dir="/mnt/backup/yank",
         theme="catppuccin-mocha",
         grace_period_days=14,
         large_file_min_mb=250,
@@ -131,7 +131,7 @@ def test_wsl_drvfs_path_matching() -> None:
 def test_models_serialization_contracts(tmp_path: Path) -> None:
     from datetime import datetime, timezone
 
-    from devsweep.models import (
+    from yank.models import (
         ActionType,
         ArchiveFormat,
         ArchiveManifest,

@@ -1,5 +1,5 @@
-# DevSweep Ignore Template (.devsweepignore)
-# Place this file at ~/.config/devsweep/ignore (global) or <project>/.devsweepignore (per-workspace).
+# Yank Ignore Template (.yankignore)
+# Place this file at ~/.config/yank/ignore (global) or <project>/.yankignore (per-workspace).
 # Uses standard .gitignore (gitwildmatch) syntax.
 
 # Protect active work monorepos or client deliverables

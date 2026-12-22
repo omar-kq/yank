@@ -1,4 +1,4 @@
-"""Headless Textual Pilot tests for DevSweep TUI."""
+"""Headless Textual Pilot tests for Yank TUI."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ from pathlib import Path
 import pytest
 from textual.widgets import Button, DataTable, Input, RadioSet, Static, Switch
 
-from devsweep.actions import ActionEngine
-from devsweep.config import load_config
-from devsweep.models import (
+from yank.actions import ActionEngine
+from yank.config import load_config
+from yank.models import (
     ActionType,
     AppConfig,
     ItemKind,
@@ -19,16 +19,16 @@ from devsweep.models import (
     ScanCategory,
     ScanItem,
 )
-from devsweep.safety import SafetyGuard
-from devsweep.scanner import AsyncScanOrchestrator, ContainerScanner, SystemScanner
-from devsweep.ui.app import DevSweepApp
-from devsweep.ui.modals import (
+from yank.safety import SafetyGuard
+from yank.scanner import AsyncScanOrchestrator, ContainerScanner, SystemScanner
+from yank.ui.app import YankApp
+from yank.ui.modals import (
     BulkPresetModal,
     ExecuteModal,
     HelpModal,
     PermanentDeleteConfirmModal,
 )
-from devsweep.ui.widgets import DiskStatusHeader, ItemInspector, StatusFooter
+from yank.ui.widgets import DiskStatusHeader, ItemInspector, StatusFooter
 
 
 def _build_isolated_app(
@@ -37,8 +37,8 @@ def _build_isolated_app(
     *,
     dry_run: bool = True,
     with_readonly_system: bool = False,
-) -> DevSweepApp:
-    cfg_path = tmp_xdg["config_home"] / "devsweep" / "config.toml"
+) -> YankApp:
+    cfg_path = tmp_xdg["config_home"] / "yank" / "config.toml"
     cfg = AppConfig(
         default_staging_dir=str(scan_root.parent / "staging"),
         grace_period_days=7,
@@ -79,9 +79,9 @@ def _build_isolated_app(
     engine = ActionEngine(
         config=cfg,
         safety_guard=SafetyGuard(config=cfg, scan_root=scan_root, home_dir=tmp_xdg["home"]),
-        history_log_path=tmp_xdg["data_home"] / "devsweep" / "history.log",
+        history_log_path=tmp_xdg["data_home"] / "yank" / "history.log",
     )
-    return DevSweepApp(
+    return YankApp(
         scan_root=scan_root,
         config=cfg,
         dry_run=dry_run,

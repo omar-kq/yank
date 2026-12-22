@@ -1,8 +1,8 @@
-# Charmbracelet VHS tape for recording the DevSweep README demo GIF
+# Charmbracelet VHS tape for recording the Yank README demo GIF
 # Run: vhs demo.tape
 
 Output assets/demo.gif
-Require devsweep
+Require yank
 
 Set Shell "bash"
 Set FontSize 14
@@ -11,7 +11,7 @@ Set Height 820
 Set Theme "TokyoNight"
 Set TypingSpeed 45ms
 
-Type "devsweep ~/projects --dry-run"
+Type "yank ~/projects --dry-run"
 Enter
 Sleep 2.5s
 

@@ -1,4 +1,4 @@
-"""Core data contracts and enumerations shared across all DevSweep layers."""
+"""Core data contracts and enumerations shared across all Yank layers."""
 
 from __future__ import annotations
 
@@ -91,7 +91,7 @@ class ScanItem:
     within_grace_period: bool = False           # True if modified within AppConfig.grace_period_days
     risk: RiskLevel = RiskLevel.SAFE
     warning_message: str | None = None
-    read_only: bool = False                     # True if item cannot be mutated directly by DevSweep
+    read_only: bool = False                     # True if item cannot be mutated directly by Yank
     cleanup_command: str | None = None          # Shell command for container/system cleanup if applicable
     action: ActionType = ActionType.KEEP        # Always defaults to KEEP
 
@@ -164,7 +164,7 @@ class ArchiveManifest:
     schema_version: str = "1.0"
     created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     hostname: str = ""
-    devsweep_version: str = "0.1.0"
+    yank_version: str = "0.2.0"
     archive_format: ArchiveFormat = ArchiveFormat.MIRROR
     archive_location: str = ""                  # Path to staging dir or .tar.zst/.tar.gz file
     total_size_bytes: int = 0
@@ -175,7 +175,7 @@ class ArchiveManifest:
             "schema_version": self.schema_version,
             "created_at": self.created_at,
             "hostname": self.hostname,
-            "devsweep_version": self.devsweep_version,
+            "yank_version": self.yank_version,
             "archive_format": self.archive_format.value,
             "archive_location": self.archive_location,
             "total_size_bytes": self.total_size_bytes,
@@ -209,11 +209,12 @@ class ArchiveManifest:
             )
             for e in data.get("entries", [])
         ]
+        version_val = data.get("yank_version", data.get("devsweep_version", "0.2.0"))
         return cls(
             schema_version=str(data.get("schema_version", "1.0")),
             created_at=str(data["created_at"]),
             hostname=str(data.get("hostname", "")),
-            devsweep_version=str(data.get("devsweep_version", "0.1.0")),
+            yank_version=str(version_val),
             archive_format=ArchiveFormat(data["archive_format"]),
             archive_location=str(data["archive_location"]),
             total_size_bytes=int(data.get("total_size_bytes", 0)),
@@ -223,9 +224,9 @@ class ArchiveManifest:
 
 @dataclass(slots=True)
 class AppConfig:
-    """Persistent user configuration stored in ~/.config/devsweep/config.toml."""
+    """Persistent user configuration stored in ~/.config/yank/config.toml."""
 
-    default_staging_dir: str = "~/DevSweep_Staging"
+    default_staging_dir: str = "~/Yank_Staging"
     theme: str = "tokyo-night"                  # "tokyo-night" | "catppuccin-mocha" | "nord" | "high-contrast"
     grace_period_days: int = 7                  # Protect/dim items modified within last N days
     large_file_min_mb: int = 500                # Threshold for Large Forgotten Files tab (MiB)

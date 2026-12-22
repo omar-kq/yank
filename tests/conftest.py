@@ -137,13 +137,13 @@ def fake_dev_workspace(tmp_path: Path) -> Path:
     (cmake_build / "engine.o").write_bytes(b"m" * 3072)
     age_tree(cpp_proj, days=15)
 
-    # 5. Ignored project via .devsweepignore
+    # 5. Ignored project via .yankignore
     ignored_proj = ws / "keep-monorepo"
     ignored_proj.mkdir()
     (ignored_proj / "node_modules").mkdir()
     (ignored_proj / "node_modules" / "dep.js").write_bytes(b"i" * 1024)
     age_tree(ignored_proj, days=60)
-    (ws / ".devsweepignore").write_text("keep-monorepo/\n", encoding="utf-8")
+    (ws / ".yankignore").write_text("keep-monorepo/\n", encoding="utf-8")
 
     # 6. Recent active project (within default 7-day grace period)
     recent_proj = ws / "active-app"

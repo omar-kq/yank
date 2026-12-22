@@ -1,4 +1,4 @@
-"""Unit tests for devsweep.safety."""
+"""Unit tests for yank.safety."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from devsweep.models import AppConfig, ArchiveFormat
-from devsweep.safety import (
+from yank.models import AppConfig, ArchiveFormat
+from yank.safety import (
     IgnoreMatcher,
     InodeTracker,
     SafetyGuard,
@@ -132,11 +132,11 @@ def test_ignore_matcher_global_root_and_nested(tmp_path: Path) -> None:
     ws.mkdir()
     global_ignore = tmp_path / "global_ignore"
     global_ignore.write_text("*.secret\ncache-keep/\n", encoding="utf-8")
-    (ws / ".devsweepignore").write_text("monorepo/\n", encoding="utf-8")
+    (ws / ".yankignore").write_text("monorepo/\n", encoding="utf-8")
 
     sub = ws / "subproj"
     sub.mkdir()
-    (sub / ".devsweepignore").write_text("dist/\n", encoding="utf-8")
+    (sub / ".yankignore").write_text("dist/\n", encoding="utf-8")
 
     matcher = IgnoreMatcher.from_sources(
         scan_root=ws,

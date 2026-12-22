@@ -1,4 +1,4 @@
-"""CLI tests for devsweep using Typer CliRunner and isolated tmp_path."""
+"""CLI tests for yank using Typer CliRunner and isolated tmp_path."""
 
 from __future__ import annotations
 
@@ -9,15 +9,15 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from devsweep.archive import archive_items
-from devsweep.cli import (
+from yank.archive import archive_items
+from yank.cli import (
     app,
     parse_categories,
     parse_older_than_days,
     parse_size_bytes,
 )
-from devsweep.history import append_history_entries
-from devsweep.models import (
+from yank.history import append_history_entries
+from yank.models import (
     ActionResult,
     ActionType,
     ArchiveFormat,
@@ -26,7 +26,7 @@ from devsweep.models import (
     ScanCategory,
     ScanItem,
 )
-from devsweep.safety import SafetyGuard
+from yank.safety import SafetyGuard
 
 runner = CliRunner()
 
@@ -64,6 +64,7 @@ def test_help_flags() -> None:
         ["restore", "--help"],
         ["history", "--help"],
         ["config", "--help"],
+        ["update", "--help"],
     ):
         result = runner.invoke(app, args)
         assert result.exit_code == 0, f"Failed for {args}: {result.output}"
@@ -226,7 +227,7 @@ def test_cli_default_path_routes_to_tui_launcher(
         captured["min_size_bytes"] = min_size_bytes
         captured["older_than_days"] = older_than_days
 
-    monkeypatch.setattr("devsweep.cli._launch_tui", fake_launch_tui)
+    monkeypatch.setattr("yank.cli._launch_tui", fake_launch_tui)
 
     ws = tmp_path / "my_projects"
     ws.mkdir()
@@ -259,7 +260,7 @@ def test_cli_error_paths_version_and_empty_history(
 ) -> None:
     ver = runner.invoke(app, ["--version"])
     assert ver.exit_code == 0
-    assert "devsweep" in ver.output
+    assert "yank" in ver.output
 
     missing_scan = runner.invoke(app, ["scan", str(tmp_path / "nope")])
     assert missing_scan.exit_code == 2
@@ -281,4 +282,57 @@ def test_cli_error_paths_version_and_empty_history(
 
     bad_theme = runner.invoke(app, ["config", "--set-theme", "invalid-theme"])
     assert bad_theme.exit_code != 0
+
+
+def test_cli_update_check_and_dry_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    from yank.updater import (
+        InstallMethod,
+        ReleaseInfo,
+        UpdateCheckResult,
+        UpdateError,
+        UpdateResult,
+    )
+
+    rel = ReleaseInfo(
+        tag_name="v0.3.0",
+        version="0.3.0",
+        html_url="https://github.com/omar-kq/yank/releases/tag/v0.3.0",
+        wheel_name="yank-0.3.0-py3-none-any.whl",
+        wheel_sha256="a" * 64,
+    )
+    check_res = UpdateCheckResult(
+        current_version="0.2.0",
+        latest_version="0.3.0",
+        update_available=True,
+        install_method=InstallMethod.PIPX,
+        release=rel,
+    )
+    monkeypatch.setattr("yank.cli.check_for_update", lambda: check_res)
+
+    chk = runner.invoke(app, ["update", "--check", "--json"])
+    assert chk.exit_code == 0, chk.output
+    data = json.loads(chk.stdout)
+    assert data["update_available"] is True
+    assert data["latest_version"] == "0.3.0"
+
+    dry_upd = UpdateResult(
+        updated=False,
+        dry_run=True,
+        from_version="0.2.0",
+        to_version="0.3.0",
+        install_method=InstallMethod.PIPX,
+        command=("pipx", "install", "--force", "git+https://github.com/omar-kq/yank.git@v0.3.0"),
+        message="Dry-run: preview",
+    )
+    monkeypatch.setattr("yank.cli.perform_update", lambda dry_run=False, force=False: dry_upd)
+    dry_res = runner.invoke(app, ["update", "--dry-run", "--json"])
+    assert dry_res.exit_code == 0, dry_res.output
+    assert json.loads(dry_res.stdout)["dry_run"] is True
+
+    def fail_check() -> UpdateCheckResult:
+        raise UpdateError("offline")
+
+    monkeypatch.setattr("yank.cli.check_for_update", fail_check)
+    err_res = runner.invoke(app, ["update", "--check"])
+    assert err_res.exit_code == 1
 

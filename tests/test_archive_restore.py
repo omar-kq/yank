@@ -1,4 +1,4 @@
-"""Unit tests for devsweep.archive (mirror, tar.gz, tar.zst, manifests, restore)."""
+"""Unit tests for yank.archive (mirror, tar.gz, tar.zst, manifests, restore)."""
 
 from __future__ import annotations
 
@@ -14,9 +14,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from devsweep.actions import ActionEngine
-from devsweep.archive import archive_items, compute_sha256, restore_archive
-from devsweep.models import (
+from yank.actions import ActionEngine
+from yank.archive import archive_items, compute_sha256, restore_archive
+from yank.models import (
     ActionType,
     AppConfig,
     ArchiveFormat,
@@ -27,7 +27,7 @@ from devsweep.models import (
     ScanCategory,
     ScanItem,
 )
-from devsweep.safety import SafetyGuard, SafetyViolationError
+from yank.safety import SafetyGuard, SafetyViolationError
 
 
 def _make_project_artifact(root: Path, project_name: str, folder_name: str) -> ScanItem:
@@ -59,7 +59,7 @@ def _make_project_artifact(root: Path, project_name: str, folder_name: str) -> S
 
 def test_compute_sha256_is_deterministic_for_files_and_dirs(tmp_path: Path) -> None:
     sample_file = tmp_path / "data.bin"
-    sample_file.write_bytes(b"devsweep-payload")
+    sample_file.write_bytes(b"yank-payload")
     assert len(compute_sha256(sample_file)) == 64
     assert compute_sha256(sample_file) == compute_sha256(sample_file)
 
@@ -87,7 +87,7 @@ def test_archive_aborts_cleanly_on_insufficient_disk_space(
     engine = ActionEngine(
         AppConfig(),
         safety_guard=SafetyGuard(scan_root=ws, home_dir=tmp_xdg["home"]),
-        history_log_path=tmp_xdg["data_home"] / "devsweep" / "history.log",
+        history_log_path=tmp_xdg["data_home"] / "yank" / "history.log",
     )
     summary = engine.execute(
         [item],
@@ -155,7 +155,7 @@ def test_mirror_archive_manifest_and_restore_conflict_policies(
     assert manifest.entries[0].sha256 == expected_sha1
     assert manifest.entries[1].sha256 == expected_sha2
     assert manifest.entries[2].sha256 == expected_sha3
-    assert "DevSweep Archive Manifest" in txt_path.read_text(encoding="utf-8")
+    assert "Yank Archive Manifest" in txt_path.read_text(encoding="utf-8")
 
     # Dry-run restore makes zero changes
     dry_res = restore_archive(json_path, dry_run=True, safety_guard=guard)
@@ -243,7 +243,7 @@ def test_tar_zst_falls_back_to_tar_gz_when_zstandard_missing(
     staging = tmp_path / "staging_fallback"
     guard = SafetyGuard(scan_root=ws, staging_dir=staging, home_dir=tmp_xdg["home"])
 
-    monkeypatch.setattr("devsweep.archive.is_zstd_available", lambda: False)
+    monkeypatch.setattr("yank.archive.is_zstd_available", lambda: False)
     notices: list[str] = []
 
     with pytest.warns(RuntimeWarning, match="falling back"):
@@ -318,7 +318,7 @@ def test_tar_zst_with_zstandard_module_roundtrip(
     )
 
     monkeypatch.setitem(sys.modules, "zstandard", fake_zstd)
-    monkeypatch.setattr("devsweep.archive.is_zstd_available", lambda: True)
+    monkeypatch.setattr("yank.archive.is_zstd_available", lambda: True)
 
     ws = tmp_path / "ws"
     item = _make_project_artifact(ws, "rust", "target")
@@ -502,7 +502,7 @@ def test_restore_blocks_relative_manifest_and_leading_dotdot_tar_traversal(
     import tarfile
     from io import BytesIO
 
-    from devsweep.archive import _normalize_tar_member_name
+    from yank.archive import _normalize_tar_member_name
 
     # Leading ../ must NOT be stripped by lstrip('./') before traversal validation
     with pytest.raises(SafetyViolationError):
