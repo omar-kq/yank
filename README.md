@@ -59,7 +59,7 @@ No `git` or `pipx` required — install the signed wheel directly from GitHub Re
 
 ```powershell
 # Install directly from the latest release wheel
-python -m pip install "https://github.com/omar-kq/yank/releases/download/v0.2.1/yank-0.2.1-py3-none-any.whl"
+python -m pip install "https://github.com/omar-kq/yank/releases/download/v0.2.2/yank-0.2.2-py3-none-any.whl"
 
 # Launch the TUI (works even if your Python Scripts\ folder is not on PATH)
 python -m yank --dry-run

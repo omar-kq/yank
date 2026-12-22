@@ -368,3 +368,30 @@ def test_perform_update_pipx_uv_editable_and_up_to_date() -> None:
         wheel_sha256=None,
     )
     assert unverified_rel.wheel_sha256 is None
+
+
+def test_windows_exe_swap_renames_and_restores_on_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import os
+
+    from yank.updater import _windows_unblock_running_exe
+
+    fake_exe = tmp_path / "yank.exe"
+    fake_exe.write_bytes(b"old-exe")
+    monkeypatch.setattr(os, "name", "nt")
+
+    # Failure before replacement restores original yank.exe
+    with pytest.raises(RuntimeError, match="boom"), _windows_unblock_running_exe(str(fake_exe)):
+        assert not fake_exe.exists()
+        assert (tmp_path / "yank.exe.old").is_file()
+        raise RuntimeError("boom")
+    assert fake_exe.is_file()
+    assert fake_exe.read_bytes() == b"old-exe"
+
+    # Successful replacement cleans up .old backup when possible
+    with _windows_unblock_running_exe(str(tmp_path / "yank")):
+        fake_exe.write_bytes(b"new-exe")
+    assert fake_exe.read_bytes() == b"new-exe"
+    assert not (tmp_path / "yank.exe.old").exists()
+

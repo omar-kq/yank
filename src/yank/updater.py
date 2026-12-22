@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import hmac
 import importlib.metadata
@@ -16,7 +17,7 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -448,6 +449,58 @@ def _download_and_verify_wheel(
     return (target_path, actual_sha)
 
 
+@contextlib.contextmanager
+def _windows_unblock_running_exe(argv0: str | None = None) -> Iterator[None]:
+    """Temporarily rename a running Windows ``yank.exe`` so ``pip`` can replace it."""
+    if os.name != "nt":
+        yield
+        return
+
+    raw_argv0 = argv0 if argv0 is not None else (sys.argv[0] if sys.argv else "")
+    candidates: list[Path] = []
+    if raw_argv0:
+        p = Path(raw_argv0)
+        if p.name.lower() in ("yank", "yank.exe"):
+            candidates.append(p if p.suffix.lower() == ".exe" else p.with_suffix(".exe"))
+    if argv0 is None:
+        which_exe = shutil.which("yank")
+        if which_exe and Path(which_exe).name.lower() == "yank.exe":
+            candidates.append(Path(which_exe))
+
+    target_exe = next((c for c in candidates if c.is_file()), None)
+    if target_exe is None:
+        yield
+        return
+
+    backup_exe = target_exe.with_name("yank.exe.old")
+    try:
+        backup_exe.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+    moved = False
+    try:
+        os.replace(target_exe, backup_exe)
+        moved = True
+    except OSError:
+        moved = False
+
+    try:
+        yield
+    finally:
+        if moved and backup_exe.exists():
+            if not target_exe.exists():
+                try:
+                    os.replace(backup_exe, target_exe)
+                except OSError:
+                    pass
+            else:
+                try:
+                    backup_exe.unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+
 def perform_update(
     *,
     dry_run: bool = False,
@@ -607,19 +660,19 @@ def perform_update(
             exec_cmd = (py_exe, "-m", "pip", "install", "--upgrade", str(wheel_path))
 
         try:
-            proc = runner(
-                list(exec_cmd),
-                capture_output=True,
-                text=True,
-                timeout=180,
-                check=False,
-            )
+            with _windows_unblock_running_exe():
+                proc = runner(
+                    list(exec_cmd),
+                    capture_output=True,
+                    text=True,
+                    timeout=180,
+                    check=False,
+                )
+                if proc.returncode != 0:
+                    err_detail = (proc.stderr or proc.stdout or "").strip()
+                    raise UpdateError(f"Upgrade failed (exit {proc.returncode}): {err_detail}")
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise UpdateError(f"Package upgrade command failed: {exc}") from exc
-
-        if proc.returncode != 0:
-            err_detail = (proc.stderr or proc.stdout or "").strip()
-            raise UpdateError(f"Upgrade failed (exit {proc.returncode}): {err_detail}")
 
     return UpdateResult(
         updated=True,

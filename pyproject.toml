@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "yank"
-version = "0.2.1"
+version = "0.2.2"
 description = "Safe, non-blocking Linux, WSL2 & Windows TUI/CLI to reclaim developer disk bloat (node_modules, Rust target, .venv, AI models, Docker/Podman, apt/pacman/dnf) with Trash & SHA-256 verified archive/restore."
 readme = "README.md"
 license = { text = "MIT" }
