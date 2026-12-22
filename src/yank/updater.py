@@ -450,9 +450,14 @@ def _download_and_verify_wheel(
 
 
 @contextlib.contextmanager
-def _windows_unblock_running_exe(argv0: str | None = None) -> Iterator[None]:
+def _windows_unblock_running_exe(
+    argv0: str | None = None,
+    *,
+    is_windows: bool | None = None,
+) -> Iterator[None]:
     """Temporarily rename a running Windows ``yank.exe`` so ``pip`` can replace it."""
-    if os.name != "nt":
+    check_nt = (os.name == "nt") if is_windows is None else is_windows
+    if not check_nt:
         yield
         return
 

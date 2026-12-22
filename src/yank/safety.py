@@ -96,8 +96,12 @@ _NT_JUNCTION_TAGS: frozenset[int] = frozenset(
 )
 
 
-def is_symlink_or_junction(target: Path | os.DirEntry[str]) -> bool:
-    """Return True for POSIX/Windows symlinks and Windows NTFS directory junctions."""
+def is_symlink_or_junction(
+    target: Path | os.DirEntry[str],
+    *,
+    is_windows: bool | None = None,
+) -> bool:
+    """Return True for symlinks and Windows NTFS directory junctions."""
     try:
         if target.is_symlink():
             return True
@@ -116,7 +120,8 @@ def is_symlink_or_junction(target: Path | os.DirEntry[str]) -> bool:
         except OSError:
             return True
 
-    if os.name == "nt":
+    check_nt = (os.name == "nt") if is_windows is None else is_windows
+    if check_nt:
         try:
             st = (
                 os.lstat(target)

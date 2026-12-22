@@ -370,19 +370,17 @@ def test_perform_update_pipx_uv_editable_and_up_to_date() -> None:
     assert unverified_rel.wheel_sha256 is None
 
 
-def test_windows_exe_swap_renames_and_restores_on_failure(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    import os
-
+def test_windows_exe_swap_renames_and_restores_on_failure(tmp_path: Path) -> None:
     from yank.updater import _windows_unblock_running_exe
 
     fake_exe = tmp_path / "yank.exe"
     fake_exe.write_bytes(b"old-exe")
-    monkeypatch.setattr(os, "name", "nt")
 
     # Failure before replacement restores original yank.exe
-    with pytest.raises(RuntimeError, match="boom"), _windows_unblock_running_exe(str(fake_exe)):
+    with (
+        pytest.raises(RuntimeError, match="boom"),
+        _windows_unblock_running_exe(str(fake_exe), is_windows=True),
+    ):
         assert not fake_exe.exists()
         assert (tmp_path / "yank.exe.old").is_file()
         raise RuntimeError("boom")
@@ -390,7 +388,7 @@ def test_windows_exe_swap_renames_and_restores_on_failure(
     assert fake_exe.read_bytes() == b"old-exe"
 
     # Successful replacement cleans up .old backup when possible
-    with _windows_unblock_running_exe(str(tmp_path / "yank")):
+    with _windows_unblock_running_exe(str(tmp_path / "yank"), is_windows=True):
         fake_exe.write_bytes(b"new-exe")
     assert fake_exe.read_bytes() == b"new-exe"
     assert not (tmp_path / "yank.exe.old").exists()

@@ -139,7 +139,6 @@ def test_windows_junction_detected_while_cloud_and_missing_safe(
 
     real_dir = tmp_path / "junction_dir"
     real_dir.mkdir()
-    monkeypatch.setattr(os, "name", "nt")
     monkeypatch.setattr(
         os,
         "lstat",
@@ -148,7 +147,7 @@ def test_windows_junction_detected_while_cloud_and_missing_safe(
             st_reparse_tag=0xA0000003,
         ),
     )
-    assert is_symlink_or_junction(real_dir) is True
+    assert is_symlink_or_junction(real_dir, is_windows=True) is True
 
     # Non-junction reparse point (e.g. cloud placeholder) is not flagged as a junction
     monkeypatch.setattr(
@@ -159,7 +158,7 @@ def test_windows_junction_detected_while_cloud_and_missing_safe(
             st_reparse_tag=0x9000101A,
         ),
     )
-    assert is_symlink_or_junction(real_dir) is False
+    assert is_symlink_or_junction(real_dir, is_windows=True) is False
 
 
 def test_ignore_matcher_global_root_and_nested(tmp_path: Path) -> None:
